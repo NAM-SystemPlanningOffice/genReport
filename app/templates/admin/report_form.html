@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}{% if report %}レポート編集{% else %}レポート新規作成{% endif %} - 管理画面{% endblock %}
+
+{% block extra_css %}
+<!-- CodeMirror -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/default.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">ホーム</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.reports') }}">管理画面</a></li>
+                <li class="breadcrumb-item active">{% if report %}編集{% else %}新規作成{% endif %}</li>
+            </ol>
+        </nav>
+
+        <h2 class="mb-4">
+            
+            {% if report %}レポート編集{% else %}レポート新規作成{% endif %}
+        </h2>
+
+        <form method="POST" action="{% if report %}{{ url_for('admin.update_report', report_id=report.report_id) }}{% else %}{{ url_for('admin.create_report') }}{% endif %}">
+
+            <!-- 基本情報 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">基本情報</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="report_id" class="form-label">レポートID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="report_id" name="report_id"
+                                   value="{{ report.report_id if report else '' }}"
+                                   {% if report %}readonly{% else %}required{% endif %}>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="report_name" class="form-label">レポート名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="report_name" name="report_name"
+                                   value="{{ report.report_name if report else '' }}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">カテゴリ</label>
+                            <input type="text" class="form-control" id="category" name="category"
+                                   value="{{ report.category if report else '' }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="report_description" class="form-label">メニュー説明</label>
+                        <textarea class="form-control" id="report_description" name="report_description" rows="2">{{- report.report_description if report and report.report_description else '' -}}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="search_description" class="form-label">検索画面説明</label>
+                        <textarea class="form-control" id="search_description" name="search_description" rows="3" maxlength="1000">{{- report.search_description if report and report.search_description else '' -}}</textarea>
+                        <small class="form-text text-muted">最大1000文字</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ステップ1: 検索定義 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">ステップ1: 検索定義</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="search_items" class="form-label">検索フィールドID一覧（カンマ区切り）</label>
+                        <input type="text" class="form-control" id="search_items" name="search_items"
+                               value="{{ report.search_items if report else '' }}"
+                               placeholder="user_id,user_name,date_from,date_to">
+                        <small class="form-text text-muted">
+                            M_REPORT_SEARCH_FIELDに登録されたFIELD_IDをカンマ区切りで列挙。<a href="{{ url_for('admin.fields') }}" target="_blank">フィールド一覧はこちら</a>
+                        </small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="search_sql" class="form-label">検索SQL <span class="text-danger">*</span></label>
+                        <textarea id="search_sql" name="search_sql">{{ report.search_sql if report else '' }}</textarea>
+                        <div class="invalid-feedback" id="search_sql_error" style="display: none;">
+                            検索SQLは必須です
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="result_columns" class="form-label">検索結果表示列定義 (JSON) - 省略可</label>
+                        <textarea id="result_columns" name="result_columns">{{ report.result_columns_json if report else '' }}</textarea>
+                        <small class="form-text text-muted">
+                            空の場合、SQL実行結果から自動取得します。<br>
+                            <strong>注意: "name"は必ず小文字で指定してください</strong>（例: "user_cd"、"USER_CD"は不可）
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ステップ2: 詳細定義 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">ステップ2: 詳細定義</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="has_detail" class="form-label">詳細画面有無</label>
+                        <select class="form-select" id="has_detail" name="has_detail">
+                            <option value="N" {% if not report or report.has_detail == 'N' %}selected{% endif %}>なし</option>
+                            <option value="Y" {% if report and report.has_detail == 'Y' %}selected{% endif %}>あり</option>
+                        </select>
+                    </div>
+                    <div id="detailFields" style="display: {% if report and report.has_detail == 'Y' %}block{% else %}none{% endif %};">
+                        <div class="mb-3">
+                            <label for="detail_key_columns" class="form-label">詳細キー項目 (カンマ区切り)</label>
+                            <input type="text" class="form-control" id="detail_key_columns" name="detail_key_columns"
+                                   value="{{ report.detail_key_columns|join(',') if report and report.detail_key_columns else '' }}"
+                                   placeholder="例: task_id">
+                        </div>
+                        <div class="mb-3">
+                            <label for="detail_sql" class="form-label">詳細SQL</label>
+                            <textarea id="detail_sql" name="detail_sql">{{ report.detail_sql if report else '' }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="detail_columns" class="form-label">詳細表示列定義 (JSON) - 省略可</label>
+                            <textarea id="detail_columns" name="detail_columns">{{ report.detail_columns_json if report else '' }}</textarea>
+                            <small class="form-text text-muted">
+                                空の場合、SQL実行結果から自動取得します。<br>
+                                <strong>注意: "name"は必ず小文字で指定してください</strong>（例: "user_cd"、"USER_CD"は不可）
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Excel出力設定 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Excel出力設定</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="excel_enabled" class="form-label">Excel出力</label>
+                            <select class="form-select" id="excel_enabled" name="excel_enabled">
+                                <option value="Y" {% if not report or report.excel_enabled == 'Y' %}selected{% endif %}>有効</option>
+                                <option value="N" {% if report and report.excel_enabled == 'N' %}selected{% endif %}>無効</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="excel_filename" class="form-label">ファイル名</label>
+                            <input type="text" class="form-control" id="excel_filename" name="excel_filename"
+                                   value="{{ report.excel_filename if report and report.excel_filename else '' }}"
+                                   placeholder="{report_name}_{date}.xlsx">
+                            <small class="form-text text-muted">
+                                {date}, {datetime}, {report_name} が使用可能
+                            </small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="excel_sheet_name" class="form-label">シート名</label>
+                            <input type="text" class="form-control" id="excel_sheet_name" name="excel_sheet_name"
+                                   value="{{ report.excel_sheet_name if report and report.excel_sheet_name else '' }}"
+                                   placeholder="Sheet1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- アクセス制御 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">アクセス制御</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="access_control" class="form-label">アクセス制御タイプ</label>
+                            <select class="form-select" id="access_control" name="access_control">
+                                <option value="ALL" {% if not report or report.access_control == 'ALL' %}selected{% endif %}>全員</option>
+                                <option value="SHOZOKU" {% if report and report.access_control == 'SHOZOKU' %}selected{% endif %}>所属指定</option>
+                                <option value="USER" {% if report and report.access_control == 'USER' %}selected{% endif %}>ユーザー指定</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="accessControlFields" style="display: {% if report and report.access_control != 'ALL' %}block{% else %}none{% endif %};">
+                        <div class="mb-3">
+                            <label for="allowed_shozoku" class="form-label">許可所属 (JSON配列)</label>
+                            <input type="text" class="form-control" id="allowed_shozoku" name="allowed_shozoku"
+                                   value="{{ report.allowed_shozoku_json if report else '[]' }}"
+                                   placeholder='["2310000", "1100000"]'>
+                        </div>
+                        <div class="mb-3">
+                            <label for="allowed_users" class="form-label">許可ユーザー (JSON配列)</label>
+                            <input type="text" class="form-control" id="allowed_users" name="allowed_users"
+                                   value="{{ report.allowed_users_json if report else '[]' }}"
+                                   placeholder='["user001", "user002"]'>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 運用設定 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">運用設定</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="display_order" class="form-label">表示順序</label>
+                            <input type="number" class="form-control" id="display_order" name="display_order"
+                                   value="{{ report.display_order if report else 999 }}">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="is_active" class="form-label">有効フラグ</label>
+                            <select class="form-select" id="is_active" name="is_active">
+                                <option value="Y" {% if not report or report.is_active == 'Y' %}selected{% endif %}>有効</option>
+                                <option value="N" {% if report and report.is_active == 'N' %}selected{% endif %}>無効</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="is_development" class="form-label">開発中フラグ</label>
+                            <select class="form-select" id="is_development" name="is_development">
+                                <option value="N" {% if not report or report.is_development == 'N' %}selected{% endif %}>本番公開</option>
+                                <option value="Y" {% if report and report.is_development == 'Y' %}selected{% endif %}>開発中</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 保存ボタン -->
+            <div class="d-flex gap-2 mb-5">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    保存
+                </button>
+                <a href="{{ url_for('admin.reports') }}" class="btn btn-secondary btn-lg">
+                    キャンセル
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- CodeMirror -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+
+<script>
+// CodeMirror初期化
+const jsonEditors = {};
+const sqlEditors = {};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // JSON項目用CodeMirror（search_itemsはカンマ区切りテキストなので除外）
+    ['result_columns', 'detail_columns'].forEach(id => {
+        const textarea = document.getElementById(id);
+        if (textarea) {
+            jsonEditors[id] = CodeMirror.fromTextArea(textarea, {
+                mode: {name: "javascript", json: true},
+                lineNumbers: true,
+                lineWrapping: true,
+                indentUnit: 2,
+                tabSize: 2
+            });
+        }
+    });
+
+    // SQL項目用CodeMirror
+    ['search_sql', 'detail_sql'].forEach(id => {
+        const textarea = document.getElementById(id);
+        if (textarea) {
+            sqlEditors[id] = CodeMirror.fromTextArea(textarea, {
+                mode: "text/x-sql",
+                lineNumbers: true,
+                lineWrapping: true,
+                indentUnit: 4
+            });
+        }
+    });
+
+    // 詳細画面有無の切り替え
+    document.getElementById('has_detail').addEventListener('change', function() {
+        document.getElementById('detailFields').style.display = this.value === 'Y' ? 'block' : 'none';
+    });
+
+    // アクセス制御タイプの切り替え
+    document.getElementById('access_control').addEventListener('change', function() {
+        document.getElementById('accessControlFields').style.display = this.value !== 'ALL' ? 'block' : 'none';
+    });
+
+    // フォーム送信時にCodeMirrorの内容を反映とバリデーション
+    document.querySelector('form').addEventListener('submit', function(e) {
+        // CodeMirrorの内容をtextareaに保存
+        Object.keys(jsonEditors).forEach(id => {
+            jsonEditors[id].save();
+        });
+        Object.keys(sqlEditors).forEach(id => {
+            sqlEditors[id].save();
+        });
+
+        // 検索SQLの必須チェック
+        const searchSql = document.getElementById('search_sql').value.trim();
+        const searchSqlError = document.getElementById('search_sql_error');
+
+        if (!searchSql) {
+            e.preventDefault();
+            searchSqlError.style.display = 'block';
+            alert('検索SQLは必須です');
+            return false;
+        } else {
+            searchSqlError.style.display = 'none';
+        }
+
+        // JSONのバリデーション（search_itemsはカンマ区切りテキストなのでチェック不要）
+        const resultColumns = document.getElementById('result_columns').value.trim();
+        if (resultColumns && !isValidJSON(resultColumns)) {
+            e.preventDefault();
+            alert('検索結果表示列定義のJSONが不正です');
+            return false;
+        }
+
+        const detailColumns = document.getElementById('detail_columns').value.trim();
+        if (detailColumns && !isValidJSON(detailColumns)) {
+            e.preventDefault();
+            alert('詳細表示列定義のJSONが不正です');
+            return false;
+        }
+
+        return true;
+    });
+
+    // JSON妥当性チェック
+    function isValidJSON(str) {
+        try {
+            JSON.parse(str);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+});
+</script>
+{% endblock %}

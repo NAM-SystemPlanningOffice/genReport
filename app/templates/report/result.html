@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}検索結果 - {{ report_def.report_name }} - レポート照会システム{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">ホーム</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('report.search', report_id=report_def.report_id) }}">{{ report_def.report_name }}</a></li>
+                <li class="breadcrumb-item active">検索結果</li>
+            </ol>
+        </nav>
+
+        <h2 class="mb-4">
+            検索結果
+        </h2>
+
+        <!-- 検索結果ヘッダー -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                検索結果: <strong>{{ rows|length }}</strong> 件
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('report.search', report_id=report_def.report_id) }}" class="btn btn-secondary btn-sm">
+                    検索画面に戻る
+                </a>
+                {% if report_def.excel_enabled == 'Y' %}
+                <a href="{{ url_for('report.export', report_id=report_def.report_id, **search_params) }}"
+                   class="btn btn-success btn-sm">
+                    Excel出力
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 検索結果テーブル -->
+        {% if rows %}
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                {% for col in columns %}
+                                <th>{{ col.label }}</th>
+                                {% endfor %}
+                                {% if report_def.has_detail == 'Y' %}
+                                <th class="text-center">詳細</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                            <tr>
+                                {% for col in columns %}
+                                <td style="{% if col.width %}max-width: {{ col.width }}px;{% endif %} text-align: {{ col.align or 'left' }}; white-space: pre-wrap;">{{- row[col.name] if row[col.name] is not none else '' -}}</td>
+                                {% endfor %}
+                                {% if report_def.has_detail == 'Y' %}
+                                <td class="text-center">
+                                    <a href="{{ row._detail_url }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        詳細
+                                    </a>
+                                </td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            検索結果が見つかりませんでした。
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

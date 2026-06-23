@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>所属選択 - レポート照会システム</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .select-container {
+            max-width: 600px;
+            width: 100%;
+            padding: 0 1rem;
+        }
+        .select-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .select-card h2 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            color: #2c3e50;
+        }
+        .shozoku-option {
+            padding: 1rem;
+            border: 2px solid #dee2e6;
+            border-radius: 4px;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .shozoku-option:hover {
+            background-color: #f8f9fa;
+            border-color: #007bff;
+        }
+        .shozoku-option input[type="radio"] {
+            margin-right: 0.75rem;
+        }
+        .shozoku-option label {
+            cursor: pointer;
+            margin: 0;
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+        }
+        .badge-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .badge-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-link {
+            background: none;
+            border: none;
+            color: #007bff;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="select-container">
+        <div class="select-card">
+            <h2>所属選択</h2>
+
+            <p class="text-muted">複数の所属が見つかりました。照会に使用する所属を選択してください。</p>
+
+            <!-- フラッシュメッセージ -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.select_shozoku') }}">
+                <div class="mb-3">
+                    {% for shozoku_info in shozoku_list %}
+                    <div class="shozoku-option">
+                        <input type="radio" name="shozoku"
+                               id="shozoku_{{ loop.index }}" value="{{ shozoku_info.shozoku }}"
+                               {% if loop.first %}checked{% endif %}>
+                        <label for="shozoku_{{ loop.index }}">
+                            <strong>{{ shozoku_info.shozoku_name }}</strong>
+                            ({{ shozoku_info.shozoku }})
+                            {% if shozoku_info.department_main == 1 %}
+                            <span class="badge badge-primary">本務</span>
+                            {% else %}
+                            <span class="badge badge-secondary">兼務</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    決定
+                </button>
+            </form>
+
+            <div class="text-center mt-3">
+                <a href="{{ url_for('auth.login') }}" class="btn-link">
+                    ← ログイン画面に戻る
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

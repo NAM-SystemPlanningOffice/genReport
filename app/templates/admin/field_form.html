@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}{% if field %}フィールド編集{% else %}フィールド新規作成{% endif %} - 管理画面{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">ホーム</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.fields') }}">検索フィールド一覧</a></li>
+                <li class="breadcrumb-item active">{% if field %}編集{% else %}新規作成{% endif %}</li>
+            </ol>
+        </nav>
+
+        <h2 class="mb-4">
+            
+            {% if field %}フィールド編集{% else %}フィールド新規作成{% endif %}
+        </h2>
+
+        <form method="POST" action="{% if field %}{{ url_for('admin.update_field', field_id=field.field_id) }}{% else %}{{ url_for('admin.create_field') }}{% endif %}">
+
+            <!-- 基本情報 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">基本情報</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="field_id" class="form-label">フィールドID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="field_id" name="field_id"
+                                   value="{{ field.field_id if field else '' }}"
+                                   pattern="[a-z0-9_]+"
+                                   {% if field %}readonly{% else %}required{% endif %}>
+                            <small class="form-text text-muted">半角英数字とアンダースコアのみ（例: user_id, date_from）</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="field_label" class="form-label">ラベル <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="field_label" name="field_label"
+                                   value="{{ field.field_label if field else '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="field_type" class="form-label">フィールドタイプ <span class="text-danger">*</span></label>
+                            <select class="form-select" id="field_type" name="field_type" required onchange="handleTypeChange()">
+                                <option value="text" {% if field and field.field_type == 'text' %}selected{% endif %}>テキスト</option>
+                                <option value="number" {% if field and field.field_type == 'number' %}selected{% endif %}>数値</option>
+                                <option value="date" {% if field and field.field_type == 'date' %}selected{% endif %}>日付</option>
+                                <option value="datetime" {% if field and field.field_type == 'datetime' %}selected{% endif %}>日時</option>
+                                <option value="select" {% if field and field.field_type == 'select' %}selected{% endif %}>固定プルダウン</option>
+                                <option value="dynamic_select" {% if field and field.field_type == 'dynamic_select' %}selected{% endif %}>動的プルダウン</option>
+                                <option value="textarea" {% if field and field.field_type == 'textarea' %}selected{% endif %}>複数行テキスト</option>
+                                <option value="checkbox" {% if field and field.field_type == 'checkbox' %}selected{% endif %}>チェックボックス</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="field_order" class="form-label">表示順序</label>
+                            <input type="number" class="form-control" id="field_order" name="field_order"
+                                   value="{{ field.field_order if field else '0' }}" min="0">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="required" class="form-label">必須</label>
+                            <select class="form-select" id="required" name="required">
+                                <option value="N" {% if not field or field.required == 'N' %}selected{% endif %}>任意</option>
+                                <option value="Y" {% if field and field.required == 'Y' %}selected{% endif %}>必須</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="placeholder" class="form-label">プレースホルダー</label>
+                            <input type="text" class="form-control" id="placeholder" name="placeholder"
+                                   value="{{ field.placeholder if field and field.placeholder else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="default_value" class="form-label">デフォルト値</label>
+                            <input type="text" class="form-control" id="default_value" name="default_value"
+                                   value="{{ field.default_value if field and field.default_value else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="help_text" class="form-label">ヘルプテキスト</label>
+                        <textarea class="form-control" id="help_text" name="help_text" rows="2">{{- field.help_text if field and field.help_text else '' -}}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 選択肢定義 -->
+            <div class="card shadow-sm mb-3" id="options_section">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">選択肢定義</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3" id="static_options_group">
+                        <label for="static_options" class="form-label">固定選択肢（JSON配列）</label>
+                        <textarea class="form-control" id="static_options" name="static_options" rows="8">{{ field.static_options_json if field else '[]' }}</textarea>
+                        <small class="form-text text-muted">
+                            例: [{"value":"01","label":"選択肢1"}, {"value":"02","label":"選択肢2"}]
+                        </small>
+                    </div>
+
+                    <div class="mb-3" id="dynamic_sql_group">
+                        <label for="dynamic_sql" class="form-label">動的プルダウンSQL</label>
+                        <textarea class="form-control" id="dynamic_sql" name="dynamic_sql" rows="8">{{- field.dynamic_sql if field and field.dynamic_sql else '' -}}</textarea>
+                        <small class="form-text text-muted">
+                            SELECT value, label FROM ... 形式。バインド変数: :user_cd, :shozoku, :shozoku_name, :department_main
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- バリデーション設定 -->
+            <div class="card shadow-sm mb-3" id="validation_section">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">バリデーション設定</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row" id="text_validation">
+                        <div class="col-md-6 mb-3">
+                            <label for="min_length" class="form-label">最小文字数</label>
+                            <input type="number" class="form-control" id="min_length" name="min_length"
+                                   value="{{ field.min_length if field and field.min_length is not none else '' }}" min="0">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="max_length" class="form-label">最大文字数</label>
+                            <input type="number" class="form-control" id="max_length" name="max_length"
+                                   value="{{ field.max_length if field and field.max_length is not none else '' }}" min="0">
+                        </div>
+                    </div>
+
+                    <div class="row" id="number_validation">
+                        <div class="col-md-6 mb-3">
+                            <label for="min_value" class="form-label">最小値</label>
+                            <input type="number" class="form-control" id="min_value" name="min_value" step="any"
+                                   value="{{ field.min_value if field and field.min_value is not none else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="max_value" class="form-label">最大値</label>
+                            <input type="number" class="form-control" id="max_value" name="max_value" step="any"
+                                   value="{{ field.max_value if field and field.max_value is not none else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="validation_rule" class="form-label">正規表現バリデーション</label>
+                        <input type="text" class="form-control" id="validation_rule" name="validation_rule"
+                               value="{{ field.validation_rule if field and field.validation_rule else '' }}">
+                        <small class="form-text text-muted">例: ^\d{3}-\d{4}$ （郵便番号）</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 運用設定 -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">運用設定</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="is_active" class="form-label">有効フラグ</label>
+                        <select class="form-select" id="is_active" name="is_active">
+                            <option value="Y" {% if not field or field.is_active == 'Y' %}selected{% endif %}>有効</option>
+                            <option value="N" {% if field and field.is_active == 'N' %}selected{% endif %}>無効</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ボタン -->
+            <div class="d-flex gap-2 mb-4">
+                <button type="submit" class="btn btn-primary">
+                    {% if field %}更新{% else %}作成{% endif %}
+                </button>
+                <a href="{{ url_for('admin.fields') }}" class="btn btn-secondary">
+                    キャンセル
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function handleTypeChange() {
+    const fieldType = document.getElementById('field_type').value;
+
+    // 選択肢セクションの表示制御
+    const optionsSection = document.getElementById('options_section');
+    const staticOptionsGroup = document.getElementById('static_options_group');
+    const dynamicSqlGroup = document.getElementById('dynamic_sql_group');
+
+    if (fieldType === 'select') {
+        optionsSection.style.display = 'block';
+        staticOptionsGroup.style.display = 'block';
+        dynamicSqlGroup.style.display = 'none';
+    } else if (fieldType === 'dynamic_select') {
+        optionsSection.style.display = 'block';
+        staticOptionsGroup.style.display = 'none';
+        dynamicSqlGroup.style.display = 'block';
+    } else {
+        optionsSection.style.display = 'none';
+    }
+
+    // バリデーションセクションの表示制御
+    const validationSection = document.getElementById('validation_section');
+    const textValidation = document.getElementById('text_validation');
+    const numberValidation = document.getElementById('number_validation');
+
+    if (fieldType === 'text' || fieldType === 'textarea') {
+        validationSection.style.display = 'block';
+        textValidation.style.display = 'flex';
+        numberValidation.style.display = 'none';
+    } else if (fieldType === 'number') {
+        validationSection.style.display = 'block';
+        textValidation.style.display = 'none';
+        numberValidation.style.display = 'flex';
+    } else {
+        validationSection.style.display = 'block';
+        textValidation.style.display = 'none';
+        numberValidation.style.display = 'none';
+    }
+}
+
+// 初期表示時に実行
+document.addEventListener('DOMContentLoaded', function() {
+    handleTypeChange();
+});
+</script>
+{% endblock %}

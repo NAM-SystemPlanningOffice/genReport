@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}検索フィールド一覧 - 管理画面{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">ホーム</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.reports') }}">管理画面</a></li>
+                <li class="breadcrumb-item active">検索フィールド一覧</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                
+                検索フィールド一覧
+            </h2>
+            <a href="{{ url_for('admin.new_field') }}" class="btn btn-primary">
+                新規作成
+            </a>
+        </div>
+
+        {% if fields %}
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>フィールドID</th>
+                                <th>ラベル</th>
+                                <th>タイプ</th>
+                                <th>必須</th>
+                                <th>表示順</th>
+                                <th>有効</th>
+                                <th class="text-end">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for field in fields %}
+                            <tr>
+                                <td><code>{{ field.field_id }}</code></td>
+                                <td>{{ field.field_label }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ field.field_type }}</span>
+                                </td>
+                                <td>
+                                    {% if field.required == 'Y' %}
+                                    <span class="badge bg-danger">必須</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">任意</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ field.field_order }}</td>
+                                <td>
+                                    {% if field.is_active == 'Y' %}
+                                    <span class="badge bg-success">有効</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">無効</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('admin.edit_field', field_id=field.field_id) }}"
+                                           class="btn btn-outline-primary">
+                                            編集
+                                        </a>
+                                        <button type="button" class="btn btn-outline-danger"
+                                                onclick="deleteField('{{ field.field_id }}', '{{ field.field_label }}')">
+                                            削除
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            
+            検索フィールド定義がまだありません。新規作成ボタンから追加してください。
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 削除確認フォーム -->
+<form id="deleteForm" method="POST" style="display: none;">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function deleteField(fieldId, fieldLabel) {
+    if (confirm(`フィールド「${fieldLabel}」を削除しますか？\n（論理削除されます）`)) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/admin/fields/${fieldId}/delete`;
+        form.submit();
+    }
+}
+</script>
+{% endblock %}

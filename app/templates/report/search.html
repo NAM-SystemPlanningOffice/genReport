@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}{{ report_def.report_name }} - レポート照会システム{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">ホーム</a></li>
+                <li class="breadcrumb-item active">{{ report_def.report_name }}</li>
+            </ol>
+        </nav>
+
+        <h2 class="mb-4">
+            
+            {{ report_def.report_name }}
+        </h2>
+
+        {% if report_def.search_description %}
+        <p class="text-muted">{{ report_def.search_description }}</p>
+        {% endif %}
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('report.execute_search', report_id=report_def.report_id) }}" id="searchForm">
+                    <div class="row">
+                        {% if search_fields %}
+                            {% for field in search_fields %}
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ field.field_id }}" class="form-label">
+                                    {{ field.field_label }}
+                                    {% if field.required == 'Y' %}
+                                    <span class="text-danger">*</span>
+                                    {% endif %}
+                                </label>
+
+                                {% if field.field_type == 'text' %}
+                                <input type="text" class="form-control" id="{{ field.field_id }}" name="{{ field.field_id }}"
+                                       placeholder="{{ field.placeholder or '' }}"
+                                       {% if field.required == 'Y' %}required{% endif %}
+                                       {% if field.max_length %}maxlength="{{ field.max_length }}"{% endif %}
+                                       value="{{ search_params[field.field_id] if search_params else (field.default_value or '') }}">
+
+                                {% elif field.field_type == 'number' %}
+                                <input type="number" class="form-control" id="{{ field.field_id }}" name="{{ field.field_id }}"
+                                       {% if field.min_value is not none %}min="{{ field.min_value }}"{% endif %}
+                                       {% if field.max_value is not none %}max="{{ field.max_value }}"{% endif %}
+                                       {% if field.required == 'Y' %}required{% endif %}
+                                       value="{{ search_params[field.field_id] if search_params else (field.default_value or '') }}">
+
+                                {% elif field.field_type == 'date' %}
+                                <input type="text" class="form-control datepicker" id="{{ field.field_id }}" name="{{ field.field_id }}"
+                                       placeholder="{{ field.placeholder or 'YYYY-MM-DD' }}" autocomplete="off"
+                                       {% if field.required == 'Y' %}required{% endif %}
+                                       value="{{ search_params[field.field_id] if search_params else (field.default_value or '') }}">
+
+                                {% elif field.field_type in ['select', 'dynamic_select'] %}
+                                <select class="form-select" id="{{ field.field_id }}" name="{{ field.field_id }}"
+                                        {% if field.required == 'Y' %}required{% endif %}>
+                                    <option value="">{{ field.placeholder or '選択してください' }}</option>
+                                    {% if field.options %}
+                                        {% for option in field.options %}
+                                        <option value="{{ option.value }}"
+                                                {% if search_params and search_params[field.field_id] == option.value %}selected
+                                                {% elif not search_params and field.default_value == option.value %}selected{% endif %}>
+                                            {{ option.label }}
+                                        </option>
+                                        {% endfor %}
+                                    {% endif %}
+                                </select>
+
+                                {% elif field.field_type == 'textarea' %}
+                                <textarea class="form-control" id="{{ field.field_id }}" name="{{ field.field_id }}"
+                                          rows="3"
+                                          placeholder="{{ field.placeholder or '' }}"
+                                          {% if field.max_length %}maxlength="{{ field.max_length }}"{% endif %}
+                                          {% if field.required == 'Y' %}required{% endif %}>{{ search_params[field.field_id] if search_params else (field.default_value or '') }}</textarea>
+
+                                {% elif field.field_type == 'checkbox' %}
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="{{ field.field_id }}" name="{{ field.field_id }}"
+                                           value="Y"
+                                           {% if (search_params and search_params[field.field_id]) or (not search_params and field.default_value == 'Y') %}checked{% endif %}>
+                                    <label class="form-check-label" for="{{ field.field_id }}">
+                                        {{ field.field_label }}
+                                    </label>
+                                </div>
+                                {% endif %}
+
+                                {% if field.help_text %}
+                                <small class="form-text text-muted">{{ field.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="col-12">
+                                <p class="text-muted">検索条件はありません。そのまま検索ボタンを押してください。</p>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            検索
+                        </button>
+                        <button type="reset" class="btn btn-secondary">
+                            クリア
+                        </button>
+                        <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">
+                            戻る
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Flatpickr初期化
+document.addEventListener('DOMContentLoaded', function() {
+    flatpickr(".datepicker", {
+        dateFormat: "Y-m-d",
+        locale: "ja",
+        allowInput: true
+    });
+});
+</script>
+{% endblock %}

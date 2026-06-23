@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}ホーム - レポート照会システム{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">
+            レポート一覧
+        </h2>
+
+        {% if grouped_reports %}
+            {% for category, reports in grouped_reports.items() %}
+            <div class="mb-4">
+                <h4 class="border-bottom pb-2 mb-3">
+                    {{ category }}
+                </h4>
+
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                    {% for report in reports %}
+                    <div class="col">
+                        <div class="card h-100 shadow-sm hover-shadow" style="position: relative;">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    {{ report.report_name }}
+                                    {% if report.is_development == 'Y' %}
+                                    <span class="badge bg-warning text-dark">開発中</span>
+                                    {% endif %}
+                                </h5>
+
+                                {% if report.report_description %}
+                                <p class="card-text text-muted small">
+                                    {{- report.report_description -}}
+                                </p>
+                                {% endif %}
+
+                                <a href="{{ url_for('report.search', report_id=report.report_id) }}"
+                                   class="btn btn-primary btn-sm stretched-link">
+                                    照会
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="alert alert-info">
+                アクセス可能なレポートがありません。
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.hover-shadow {
+    transition: box-shadow 0.3s ease;
+}
+.hover-shadow:hover {
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+</style>
+{% endblock %}

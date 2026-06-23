@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}所属切り替え - レポート照会システム{% endblock %}
+
+{% block content %}
+<style>
+    .shozoku-option {
+        padding: 1rem;
+        border: 2px solid #dee2e6;
+        border-radius: 4px;
+        margin-bottom: 0.75rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .shozoku-option:hover {
+        background-color: #f8f9fa;
+        border-color: #007bff;
+    }
+    .shozoku-option input[type="radio"] {
+        margin-right: 0.75rem;
+    }
+    .shozoku-option label {
+        cursor: pointer;
+        margin: 0;
+    }
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+        border-radius: 4px;
+        margin-left: 0.5rem;
+    }
+    .badge-primary {
+        background-color: #007bff;
+        color: white;
+    }
+    .badge-secondary {
+        background-color: #6c757d;
+        color: white;
+    }
+    .switch-container {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+</style>
+
+<div class="switch-container">
+    <div class="card">
+        <div class="card-body">
+            <h3 class="card-title mb-4">所属切り替え</h3>
+
+            <p class="text-muted">照会に使用する所属を選択してください。</p>
+
+            <form method="POST" action="{{ url_for('auth.switch_shozoku') }}">
+                <div class="mb-3">
+                    {% for shozoku_info in shozoku_list %}
+                    <div class="shozoku-option">
+                        <input type="radio" name="shozoku"
+                               id="shozoku_{{ loop.index }}" value="{{ shozoku_info.shozoku }}"
+                               {% if shozoku_info.shozoku == user_info.shozoku %}checked{% endif %}>
+                        <label for="shozoku_{{ loop.index }}">
+                            <strong>{{ shozoku_info.shozoku_name }}</strong>
+                            ({{ shozoku_info.shozoku }})
+                            {% if shozoku_info.department_main == 1 %}
+                            <span class="badge badge-primary">本務</span>
+                            {% else %}
+                            <span class="badge badge-secondary">兼務</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">切り替え</button>
+                    <a href="{{ url_for('main.index') }}" class="btn btn-secondary">キャンセル</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

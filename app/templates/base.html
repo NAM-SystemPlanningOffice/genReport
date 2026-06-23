@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}レポート照会システム{% endblock %}</title>
+
+    <!-- Flatpickr (日付選択) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+    {% block extra_css %}{% endblock %}
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- ヘッダー -->
+    {% if user_info %}
+    <header class="header">
+        <div class="header-container">
+            <h1 class="header-title">レポート照会システム</h1>
+            <nav class="header-nav">
+                <a href="{{ url_for('main.index') }}">ホーム</a>
+                {% if user_info.is_admin %}
+                <a href="{{ url_for('admin.reports') }}">管理画面</a>
+                {% endif %}
+            </nav>
+            <div class="header-user">
+                {{ user_info.user_name }} ({{ user_info.shozoku_name }}) |
+                <a href="{{ url_for('auth.switch_shozoku') }}">所属切替</a> |
+                <a href="{{ url_for('auth.logout') }}">ログアウト</a>
+            </div>
+        </div>
+    </header>
+    {% endif %}
+
+    <!-- メインコンテンツ -->
+    <div class="container">
+        <!-- フラッシュメッセージ -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Flatpickr -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ja.js"></script>
+
+    <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

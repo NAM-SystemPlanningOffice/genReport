@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}レポート定義一覧 - 管理画面{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">ホーム</a></li>
+                <li class="breadcrumb-item active">管理画面</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                レポート定義一覧
+            </h2>
+            <div class="btn-group">
+                <a href="{{ url_for('admin.fields') }}" class="btn btn-outline-primary">
+                    検索フィールド管理
+                </a>
+                <a href="{{ url_for('admin.new_report') }}" class="btn btn-primary">
+                    新規作成
+                </a>
+            </div>
+        </div>
+
+        {% if reports %}
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>レポートID</th>
+                                <th>レポート名</th>
+                                <th>カテゴリ</th>
+                                <th class="text-center">ステップ2</th>
+                                <th class="text-center">Excel</th>
+                                <th class="text-center">アクセス制御</th>
+                                <th class="text-center">状態</th>
+                                <th class="text-center">表示順</th>
+                                <th class="text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                            <tr>
+                                <td><code>{{ report.report_id }}</code></td>
+                                <td>
+                                    {{ report.report_name }}
+                                    {% if report.is_development == 'Y' %}
+                                    <span class="badge bg-warning text-dark">開発中</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ report.category or '-' }}</td>
+                                <td class="text-center">
+                                    {% if report.has_detail == 'Y' %}
+                                    <span class="badge bg-success">有</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">無</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if report.excel_enabled == 'Y' %}
+                                    <span class="badge bg-success">有</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">無</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary">{{ report.access_control }}</span>
+                                </td>
+                                <td class="text-center">
+                                    {% if report.is_active == 'Y' %}
+                                    <span class="badge bg-success">有効</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">無効</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">{{ report.display_order }}</td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('admin.edit_report', report_id=report.report_id) }}"
+                                           class="btn btn-primary btn-sm" title="編集">
+                                            編集
+                                        </a>
+                                        <button type="button" class="btn btn-danger btn-sm"
+                                                onclick="deleteReport('{{ report.report_id }}', '{{ report.report_name }}')"
+                                                title="削除">
+                                            削除
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            レポート定義がありません。
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 削除確認フォーム -->
+<form id="deleteForm" method="POST" style="display: none;">
+    <input type="hidden" name="report_id" id="deleteReportId">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function deleteReport(reportId, reportName) {
+    if (confirm(`レポート「${reportName}」を削除してもよろしいですか？\n\n※論理削除されます。`)) {
+        const form = document.getElementById('deleteForm');
+        form.action = `/admin/reports/${reportId}/delete`;
+        form.submit();
+    }
+}
+</script>
+{% endblock %}
