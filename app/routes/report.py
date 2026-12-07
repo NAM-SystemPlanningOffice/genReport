@@ -7,6 +7,7 @@ from flask import (
     url_for,
     send_file,
     jsonify,
+    current_app,
 )
 from app.utils.decorators import login_required, report_access_required
 from app.services.user_service import UserService
@@ -253,6 +254,63 @@ def export_detail(report_id):
 
     except Exception as e:
         flash(f"Excel出力エラー: {str(e)}", "danger")
+        return redirect(url_for("report.detail", report_id=report_id, **key_params))
+
+
+def _send_form_excel(report_def, columns, rows, key_params=None):
+    """申請書（変更検知付きExcel）を返す（詳細画面専用）"""
+    # キー項目を1項目1行で表の上に出力（項目名は列定義のラベル、なければ列名）
+    # 項目名は 詳細列定義 → 検索結果列定義(RESULT_COLUMNS) → 列名 の順で解決
+    labels = {
+        c["name"]: c.get("label", c["name"])
+        for c in (report_def.get("result_columns") or [])
+    }
+    labels.update({c["name"]: c.get("label", c["name"]) for c in columns})
+    header_items = [(labels.get(k, k), v) for k, v in (key_params or {}).items()]
+
+    excel_file = ExcelService.export_to_excel(
+        report_def,
+        columns,
+        rows,
+        form_columns=report_def["excel_form_columns"],
+        form_password=current_app.config.get("EXCEL_FORM_PASSWORD"),
+        header_items=header_items,
+    )
+    filename = ExcelService.generate_filename(report_def, key_params)
+    return send_file(
+        excel_file,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=filename,
+    )
+
+
+@report_bp.route("/<report_id>/export_detail_form")
+@login_required
+@report_access_required
+def export_detail_form(report_id):
+    """申請書出力（詳細画面）"""
+    user_info = UserService.get_current_user()
+    report_def = Report.get_report_by_id(report_id)
+
+    if (
+        report_def["excel_enabled"] != "Y"
+        or report_def["has_detail"] != "Y"
+        or not report_def["excel_form_columns"]
+    ):
+        flash("このレポートは申請書出力できません", "warning")
+        return redirect(url_for("report.search", report_id=report_id))
+
+    key_params = {}
+    for key_col in report_def["detail_key_columns"]:
+        key_params[key_col] = request.args.get(key_col)
+
+    try:
+        columns, rows = ReportService.execute_detail(report_id, key_params, user_info)
+        return _send_form_excel(report_def, columns, rows, key_params)
+
+    except Exception as e:
+        flash(f"申請書出力エラー: {str(e)}", "danger")
         return redirect(url_for("report.detail", report_id=report_id, **key_params))
 
 

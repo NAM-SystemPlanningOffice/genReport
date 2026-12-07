@@ -308,7 +308,7 @@ WHERE created_by = :current_user_id
 - SQL実行前のバリデーション
 
 ### 5.2 アクセス制御
-- セッション管理: Flask-Session
+- セッション管理: Flask標準セッション（署名付きCookie）
 - 認証: Azure AD (genWF と同じ仕組み)
 - レポートごとのアクセス権チェック (ACCESS_CONTROL, ALLOWED_SHOZOKU, ALLOWED_USERS)
 - 開発中フラグによる表示制御 (IS_DEVELOPMENT='1' は管理者のみ表示)

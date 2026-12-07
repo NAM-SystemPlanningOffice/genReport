@@ -12,7 +12,6 @@ openpyxl==3.1.2
 python-dotenv==1.0.0
 
 # セッション管理
-Flask-Session==0.5.0
 
 # フォーム処理
 WTForms==3.1.1

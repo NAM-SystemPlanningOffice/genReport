@@ -1,38 +1,32 @@
-from flask import Blueprint, render_template, redirect, url_for, request, flash, session
-from app.services.user_service import UserService
+from flask import Blueprint, abort, render_template, redirect, url_for, request, flash, session
+from app.services.user_service import UserService, PRINCIPAL_NAME_HEADER
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 
-@auth_bp.route("/login", methods=["GET", "POST"])
+@auth_bp.route("/login")
 def login():
-    """ログイン画面"""
-    if request.method == "POST":
-        user_cd = request.form.get("user_cd")
+    """ログイン処理（Entra ID認証済みのIDからユーザー情報を設定）"""
+    user_cd = UserService.get_authenticated_user_cd()
 
-        if not user_cd:
-            flash("ユーザーIDを入力してください", "danger")
-            return render_template("auth/login.html")
+    if not user_cd:
+        abort(401, "認証情報を取得できません")
 
-        # ユーザー情報取得
-        shozoku_list = UserService.get_shozoku_list(user_cd)
+    # ユーザー情報取得
+    shozoku_list = UserService.get_shozoku_list(user_cd)
 
-        if not shozoku_list:
-            flash("ユーザーが見つかりません", "danger")
-            return render_template("auth/login.html")
+    if not shozoku_list:
+        abort(403, f"ユーザーが登録されていません: {user_cd}")
 
-        # 所属が1つの場合は自動選択
-        if len(shozoku_list) == 1:
-            UserService.set_current_user(user_cd, shozoku_list[0]["shozoku"])
-            flash(f"ログインしました: {shozoku_list[0]['user_name']}", "success")
-            return redirect(url_for("main.index"))
+    # 所属が1つの場合は自動選択
+    if len(shozoku_list) == 1:
+        UserService.set_current_user(user_cd, shozoku_list[0]["shozoku"])
+        return redirect(url_for("main.index"))
 
-        # 所属が複数の場合は選択画面へ
-        session["temp_user_cd"] = user_cd
-        session["temp_shozoku_list"] = shozoku_list
-        return redirect(url_for("auth.select_shozoku"))
-
-    return render_template("auth/login.html")
+    # 所属が複数の場合は選択画面へ
+    session["temp_user_cd"] = user_cd
+    session["temp_shozoku_list"] = shozoku_list
+    return redirect(url_for("auth.select_shozoku"))
 
 
 @auth_bp.route("/select_shozoku", methods=["GET", "POST"])
@@ -107,5 +101,8 @@ def switch_shozoku():
 def logout():
     """ログアウト"""
     UserService.logout()
+    # App Service認証済みの場合はEasy Authのサインアウトへ
+    if request.headers.get(PRINCIPAL_NAME_HEADER):
+        return redirect("/.auth/logout")
     flash("ログアウトしました", "info")
     return redirect(url_for("auth.login"))

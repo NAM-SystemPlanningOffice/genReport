@@ -1,5 +1,4 @@
 from flask import Flask
-from flask_session import Session
 from app.config import config
 from app.models.database import Database
 
@@ -11,9 +10,6 @@ def create_app(config_name="default"):
     # 設定読み込み
     app.config.from_object(config[config_name])
     config[config_name].init_app(app)
-
-    # セッション初期化
-    Session(app)
 
     # DB接続クローズ（リクエスト終了時）
     app.teardown_appcontext(Database.close_connection)

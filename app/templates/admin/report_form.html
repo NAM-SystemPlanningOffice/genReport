@@ -162,6 +162,16 @@
                                    value="{{ report.excel_sheet_name if report and report.excel_sheet_name else '' }}"
                                    placeholder="Sheet1">
                         </div>
+                        <div class="col-12 mb-3">
+                            <label for="excel_form_columns" class="form-label">申請書：変更検知列 (カンマ区切り)</label>
+                            <input type="text" class="form-control" id="excel_form_columns" name="excel_form_columns"
+                                   value="{{ report.excel_form_columns|join(',') if report and report.excel_form_columns else '' }}"
+                                   placeholder="例: amount,note">
+                            <small class="form-text text-muted">
+                                列名（SQL結果の name）を指定。指定すると「申請書」ボタンが表示され、
+                                その列の元値を非表示列に保持し、修正されたセル（新規追記含む）を赤字にします。空欄ならボタン非表示。
+                            </small>
+                        </div>
                     </div>
                 </div>
             </div>

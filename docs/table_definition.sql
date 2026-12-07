@@ -29,6 +29,7 @@ CREATE TABLE nam_task.M_REPORT (
     EXCEL_ENABLED       CHAR(1)         DEFAULT '1',        -- Excel出力可否 (0:不可, 1:可)
     EXCEL_FILENAME      VARCHAR2(200),                      -- Excelファイル名 (省略時: レポート名_YYYYMMDD.xlsx)
     EXCEL_SHEET_NAME    VARCHAR2(100),                      -- Excelシート名 (省略時: Sheet1)
+    EXCEL_FORM_COLUMNS  VARCHAR2(500),                      -- 申請書の変更検知対象列 (カンマ区切り。NULLなら申請書ボタン非表示)
 
     -- アクセス制御
     ACCESS_CONTROL      VARCHAR2(20)    DEFAULT 'ALL',      -- アクセス制御タイプ (ALL:全員, SHOZOKU:所属, USER:ユーザー)
@@ -59,6 +60,9 @@ COMMENT ON COLUMN nam_task.M_REPORT.RESULT_COLUMNS IS '検索結果表示列定�
 COMMENT ON COLUMN nam_task.M_REPORT.HAS_DETAIL IS '詳細画面有無 (0:なし, 1:あり)';
 COMMENT ON COLUMN nam_task.M_REPORT.DETAIL_KEY_COLUMNS IS '詳細取得時のキー項目 (カンマ区切り)';
 COMMENT ON COLUMN nam_task.M_REPORT.DETAIL_COLUMNS IS '詳細画面表示列定義 (JSON形式: [{name, label, width, align}])。NULLの場合はSQL実行結果のカラム名をそのまま使用';
+-- 既存環境への追加 (申請書機能):
+-- ALTER TABLE nam_task.M_REPORT ADD (EXCEL_FORM_COLUMNS VARCHAR2(500));
+COMMENT ON COLUMN nam_task.M_REPORT.EXCEL_FORM_COLUMNS IS '申請書の変更検知対象列 (カンマ区切り。例: amount,note)。NULLなら申請書ボタン非表示';
 COMMENT ON COLUMN nam_task.M_REPORT.ACCESS_CONTROL IS 'アクセス制御タイプ (ALL:全員, SHOZOKU:所属, USER:ユーザー)';
 COMMENT ON COLUMN nam_task.M_REPORT.ALLOWED_SHOZOKU IS '許可所属リスト (JSON配列: ["2310000", "2320000"])';
 COMMENT ON COLUMN nam_task.M_REPORT.ALLOWED_USERS IS '許可ユーザーリスト (JSON配列: ["user001", "user002"])';

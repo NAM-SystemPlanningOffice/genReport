@@ -71,14 +71,10 @@ cp .env.example .env
 FLASK_ENV=development
 SECRET_KEY=your-secret-key
 
-ORACLE_DSN=com-dbdv:1521/COMDB
-ORACLE_USER=NAM_TASK
-ORACLE_PASSWORD=your-password
+ORACLE_COMDB='{"dsn":"com-dbdv.namc.local:1521/COMDB","user":"NAM_TASK","password":"your-password"}'
 
-# Azure AD設定
-AZURE_AD_CLIENT_ID=your-client-id
-AZURE_AD_CLIENT_SECRET=your-client-secret
-AZURE_AD_TENANT_ID=your-tenant-id
+# ローカル検証用ログインID（App Service上では不要）
+DEV_USER_ID=your-user-cd
 ```
 
 ### 3. データベース初期化

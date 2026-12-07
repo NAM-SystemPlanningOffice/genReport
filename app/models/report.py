@@ -142,6 +142,14 @@ class Report:
         else:
             row["detail_key_columns"] = []
 
+        # EXCEL_FORM_COLUMNS（申請書の変更検知対象列）をリストに変換
+        if row.get("excel_form_columns"):
+            row["excel_form_columns"] = [
+                c.strip() for c in row["excel_form_columns"].split(",") if c.strip()
+            ]
+        else:
+            row["excel_form_columns"] = []
+
         return row
 
     @staticmethod
@@ -160,7 +168,7 @@ class Report:
                 REPORT_ID, REPORT_NAME, REPORT_DESCRIPTION, CATEGORY,
                 SEARCH_DESCRIPTION, SEARCH_ITEMS, SEARCH_SQL, RESULT_COLUMNS,
                 HAS_DETAIL, DETAIL_KEY_COLUMNS, DETAIL_SQL, DETAIL_COLUMNS,
-                EXCEL_ENABLED, EXCEL_FILENAME, EXCEL_SHEET_NAME,
+                EXCEL_ENABLED, EXCEL_FILENAME, EXCEL_SHEET_NAME, EXCEL_FORM_COLUMNS,
                 ACCESS_CONTROL, ALLOWED_SHOZOKU, ALLOWED_USERS,
                 DISPLAY_ORDER, IS_ACTIVE, IS_DEVELOPMENT,
                 CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT
@@ -168,7 +176,7 @@ class Report:
                 :report_id, :report_name, :report_description, :category,
                 :search_description, :search_items, :search_sql, :result_columns,
                 :has_detail, :detail_key_columns, :detail_sql, :detail_columns,
-                :excel_enabled, :excel_filename, :excel_sheet_name,
+                :excel_enabled, :excel_filename, :excel_sheet_name, :excel_form_columns,
                 :access_control, :allowed_shozoku, :allowed_users,
                 :display_order, :is_active, :is_development,
                 :created_by, SYSDATE, :updated_by, SYSDATE
@@ -207,6 +215,7 @@ class Report:
                 EXCEL_ENABLED = :excel_enabled,
                 EXCEL_FILENAME = :excel_filename,
                 EXCEL_SHEET_NAME = :excel_sheet_name,
+                EXCEL_FORM_COLUMNS = :excel_form_columns,
                 ACCESS_CONTROL = :access_control,
                 ALLOWED_SHOZOKU = :allowed_shozoku,
                 ALLOWED_USERS = :allowed_users,
@@ -288,5 +297,10 @@ class Report:
         # DETAIL_KEY_COLUMNS をカンマ区切りに変換
         if isinstance(params.get("detail_key_columns"), list):
             params["detail_key_columns"] = ",".join(params["detail_key_columns"])
+
+        # EXCEL_FORM_COLUMNS: リストならカンマ区切り、未指定はNone
+        if isinstance(params.get("excel_form_columns"), list):
+            params["excel_form_columns"] = ",".join(params["excel_form_columns"])
+        params.setdefault("excel_form_columns", None)
 
         return params

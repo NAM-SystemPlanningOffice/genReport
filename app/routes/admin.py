@@ -372,6 +372,7 @@ def _get_report_data_from_form():
         "excel_enabled": request.form.get("excel_enabled", "1"),
         "excel_filename": get_or_none("excel_filename"),
         "excel_sheet_name": get_or_none("excel_sheet_name"),
+        "excel_form_columns": get_or_none("excel_form_columns"),
         "access_control": request.form.get("access_control", "ALL"),
         "display_order": int(request.form.get("display_order", 999)),
         "is_active": request.form.get("is_active", "1"),

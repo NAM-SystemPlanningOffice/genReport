@@ -38,6 +38,12 @@
                    class="btn btn-success btn-sm">
                     Excel出力
                 </a>
+                {% if report_def.excel_form_columns %}
+                <a href="{{ url_for('report.export_detail_form', report_id=report_def.report_id, **key_params) }}"
+                   class="btn btn-outline-success btn-sm">
+                    申請書
+                </a>
+                {% endif %}
                 {% endif %}
             </div>
         </div>

@@ -1,9 +1,33 @@
-from flask import session
+from flask import current_app, request, session
 from app.models.user import User
+
+# App Service認証(Easy Auth)がEntra IDログイン後に付与するヘッダー（UPN）
+PRINCIPAL_NAME_HEADER = "X-MS-CLIENT-PRINCIPAL-NAME"
 
 
 class UserService:
     """ユーザー情報管理サービス"""
+
+    @staticmethod
+    def get_authenticated_user_cd():
+        """
+        認証済みユーザーのID(user_cd)を取得
+
+        - App Service: Easy Authが付与するUPN(例: taro.yamada@example.com)の
+          '@'より前をuser_cdとする
+        - ローカル検証: 環境変数 DEV_USER_ID（本番環境(production)では無効）
+
+        Returns:
+            str | None: user_cd。特定できない場合はNone
+        """
+        principal = request.headers.get(PRINCIPAL_NAME_HEADER)
+        if principal:
+            return principal.split("@", 1)[0]
+
+        if current_app.config.get("FLASK_ENV") != "production":
+            return current_app.config.get("DEV_USER_ID") or None
+
+        return None
 
     @staticmethod
     def get_current_user():

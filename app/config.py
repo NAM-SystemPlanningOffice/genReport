@@ -1,7 +1,26 @@
+import json
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def _load_oracle_comdb():
+    """ORACLE_COMDB（JSON文字列）をdictとして読み込む"""
+    raw = os.getenv("ORACLE_COMDB")
+    if not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise RuntimeError(f"ORACLE_COMDB がJSONとして不正です: {e}") from e
+    missing = [k for k in ("dsn", "user", "password") if not data.get(k)]
+    if missing:
+        raise RuntimeError(f"ORACLE_COMDB に必須キーがありません: {', '.join(missing)}")
+    return data
+
+
+_ORACLE_COMDB = _load_oracle_comdb()
 
 
 class Config:
@@ -12,24 +31,18 @@ class Config:
     FLASK_ENV = os.getenv("FLASK_ENV", "development")
 
     # Oracle DB接続設定（thin mode固定）
-    ORACLE_DSN = os.getenv("ORACLE_DSN", "com-dbdv:1521/COMDB")
-    ORACLE_USER = os.getenv("ORACLE_USER", "NAM_TASK")
-    ORACLE_PASSWORD = os.getenv("ORACLE_PASSWORD", "task1nam")
+    # 環境変数 ORACLE_COMDB（Key Vault参照）にJSON形式で設定する
+    #   {"dsn":"host:1521/COMDB","user":"...","password":"..."}
+    ORACLE_DSN = _ORACLE_COMDB.get("dsn")
+    ORACLE_USER = _ORACLE_COMDB.get("user")
+    ORACLE_PASSWORD = _ORACLE_COMDB.get("password")
 
-    # Azure AD認証設定
-    AZURE_AD_CLIENT_ID = os.getenv("AZURE_AD_CLIENT_ID")
-    AZURE_AD_CLIENT_SECRET = os.getenv("AZURE_AD_CLIENT_SECRET")
-    AZURE_AD_TENANT_ID = os.getenv("AZURE_AD_TENANT_ID")
-    AZURE_AD_REDIRECT_URI = os.getenv(
-        "AZURE_AD_REDIRECT_URI", "http://localhost:5000/auth/callback"
-    )
-    AZURE_AD_AUTHORITY = f"https://login.microsoftonline.com/{os.getenv('AZURE_AD_TENANT_ID')}"
+    # 申請書Excelのシート保護パスワード（未設定の場合はパスワードなしで保護）
+    EXCEL_FORM_PASSWORD = os.getenv("EXCEL_FORM_PASSWORD")
 
-    # セッション設定
-    SESSION_TYPE = os.getenv("SESSION_TYPE", "filesystem")
-    SESSION_FILE_DIR = os.getenv("SESSION_FILE_DIR", "./flask_session")
-    SESSION_PERMANENT = False
-    SESSION_USE_SIGNER = False
+    # 認証はApp Service認証(Entra ID)を使用。アプリ側の認証設定は不要。
+    # ローカル検証用: 認証ヘッダーが無い場合に使うユーザーID（productionでは無効）
+    DEV_USER_ID = os.getenv("DEV_USER_ID")
 
     # ページング設定
     ITEMS_PER_PAGE = 100
@@ -50,7 +63,12 @@ class ProductionConfig(Config):
     """本番環境設定"""
 
     DEBUG = False
-    ORACLE_DSN = os.getenv("ORACLE_DSN", "com-db:1521/COMDB")
+
+    @staticmethod
+    def init_app(app):
+        # セッション署名に使うため、本番ではSECRET_KEY必須
+        if not os.getenv("SECRET_KEY"):
+            raise RuntimeError("SECRET_KEY が設定されていません")
 
 
 class StagingConfig(Config):
