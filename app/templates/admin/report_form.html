@@ -87,11 +87,24 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label for="result_columns" class="form-label">検索結果表示列定義 (JSON) - 省略可</label>
-                        <textarea id="result_columns" name="result_columns">{{ report.result_columns_json if report else '' }}</textarea>
+                        <label class="form-label">検索結果表示列定義 - 省略可</label>
+                        <textarea id="result_columns" name="result_columns" hidden>{{ report.result_columns_json if report else '' }}</textarea>
+                        <table class="table table-sm table-bordered align-middle mb-2 col-def-table" data-target="result_columns">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>列名 (name・小文字)</th>
+                                    <th>表示名 (label)</th>
+                                    <th style="width:110px">幅(px)</th>
+                                    <th style="width:110px">配置</th>
+                                    <th style="width:140px"></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="addColRow('result_columns')">＋ 列を追加</button>
                         <small class="form-text text-muted">
                             空の場合、SQL実行結果から自動取得します。<br>
-                            <strong>注意: "name"は必ず小文字で指定してください</strong>（例: "user_cd"、"USER_CD"は不可）
+                            <strong>注意: 列名(name)は必ず小文字で入力してください</strong>（例: user_cd。USER_CDは不可）。行が無い場合は自動取得します。
                         </small>
                     </div>
                 </div>
@@ -122,11 +135,24 @@
                             <textarea id="detail_sql" name="detail_sql">{{ report.detail_sql if report else '' }}</textarea>
                         </div>
                         <div class="mb-3">
-                            <label for="detail_columns" class="form-label">詳細表示列定義 (JSON) - 省略可</label>
-                            <textarea id="detail_columns" name="detail_columns">{{ report.detail_columns_json if report else '' }}</textarea>
+                            <label class="form-label">詳細表示列定義 - 省略可</label>
+                        <textarea id="detail_columns" name="detail_columns" hidden>{{ report.detail_columns_json if report else '' }}</textarea>
+                        <table class="table table-sm table-bordered align-middle mb-2 col-def-table" data-target="detail_columns">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>列名 (name・小文字)</th>
+                                    <th>表示名 (label)</th>
+                                    <th style="width:110px">幅(px)</th>
+                                    <th style="width:110px">配置</th>
+                                    <th style="width:140px"></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="addColRow('detail_columns')">＋ 列を追加</button>
                             <small class="form-text text-muted">
                                 空の場合、SQL実行結果から自動取得します。<br>
-                                <strong>注意: "name"は必ず小文字で指定してください</strong>（例: "user_cd"、"USER_CD"は不可）
+                                <strong>注意: 列名(name)は必ず小文字で入力してください</strong>（例: user_cd。USER_CDは不可）。行が無い場合は自動取得します。
                             </small>
                         </div>
                     </div>
@@ -194,16 +220,22 @@
                     </div>
                     <div id="accessControlFields" style="display: {% if report and report.access_control != 'ALL' %}block{% else %}none{% endif %};">
                         <div class="mb-3">
-                            <label for="allowed_shozoku" class="form-label">許可所属 (JSON配列)</label>
-                            <input type="text" class="form-control" id="allowed_shozoku" name="allowed_shozoku"
-                                   value="{{ report.allowed_shozoku_json if report else '[]' }}"
-                                   placeholder='["2310000", "1100000"]'>
+                            <label class="form-label">許可所属</label>
+                            <input type="hidden" id="allowed_shozoku" name="allowed_shozoku" value="{{ (report.allowed_shozoku_json if report else '[]')|e }}">
+                            <table class="table table-sm table-bordered align-middle mb-2 list-def-table" data-target="allowed_shozoku" style="max-width:480px">
+                                <thead class="table-light"><tr><th>所属コード（例: 2310000）</th><th style="width:140px"></th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addListRow('allowed_shozoku')">＋ 行を追加</button>
                         </div>
                         <div class="mb-3">
-                            <label for="allowed_users" class="form-label">許可ユーザー (JSON配列)</label>
-                            <input type="text" class="form-control" id="allowed_users" name="allowed_users"
-                                   value="{{ report.allowed_users_json if report else '[]' }}"
-                                   placeholder='["user001", "user002"]'>
+                            <label class="form-label">許可ユーザー</label>
+                            <input type="hidden" id="allowed_users" name="allowed_users" value="{{ (report.allowed_users_json if report else '[]')|e }}">
+                            <table class="table table-sm table-bordered align-middle mb-2 list-def-table" data-target="allowed_users" style="max-width:480px">
+                                <thead class="table-light"><tr><th>ユーザーID（例: user001）</th><th style="width:140px"></th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addListRow('allowed_users')">＋ 行を追加</button>
                         </div>
                     </div>
                 </div>
@@ -260,24 +292,91 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
 
 <script>
+// 列定義テーブル
+function addColRow(id, c) {
+    c = c || {};
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+        '<td><input type="text" class="form-control form-control-sm c-name"></td>' +
+        '<td><input type="text" class="form-control form-control-sm c-label"></td>' +
+        '<td><input type="number" min="0" class="form-control form-control-sm c-width"></td>' +
+        '<td><select class="form-select form-select-sm c-align">' +
+        '<option value="">(左)</option><option value="left">左</option><option value="center">中央</option><option value="right">右</option></select></td>' +
+        '<td class="text-nowrap">' +
+        '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-act="up">↑</button>' +
+        '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-act="down">↓</button>' +
+        '<button type="button" class="btn btn-sm btn-outline-danger" data-act="del">削除</button></td>';
+    tr.querySelector('.c-name').value = c.name || '';
+    tr.querySelector('.c-label').value = c.label || '';
+    tr.querySelector('.c-width').value = c.width != null ? c.width : '';
+    tr.querySelector('.c-align').value = c.align || '';
+    document.querySelector('.col-def-table[data-target="' + id + '"] tbody').appendChild(tr);
+}
+
+function initColTable(id) {
+    const table = document.querySelector('.col-def-table[data-target="' + id + '"]');
+    let list = [];
+    try { list = JSON.parse(document.getElementById(id).value || '[]') || []; } catch (e) {}
+    list.forEach(c => addColRow(id, c));
+    table.addEventListener('click', function(e) {
+        const act = e.target.dataset.act;
+        if (!act) return;
+        const tr = e.target.closest('tr');
+        if (act === 'del') tr.remove();
+        else if (act === 'up' && tr.previousElementSibling) tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+        else if (act === 'down' && tr.nextElementSibling) tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+    });
+}
+
+function syncColTable(id) {
+    const list = [];
+    document.querySelectorAll('.col-def-table[data-target="' + id + '"] tbody tr').forEach(tr => {
+        const name = tr.querySelector('.c-name').value.trim().toLowerCase();
+        if (!name) return;
+        const c = {name: name, label: tr.querySelector('.c-label').value.trim() || name};
+        const w = tr.querySelector('.c-width').value;
+        if (w !== '') c.width = parseInt(w, 10);
+        const a = tr.querySelector('.c-align').value;
+        if (a) c.align = a;
+        list.push(c);
+    });
+    document.getElementById(id).value = list.length ? JSON.stringify(list) : '';
+}
+
+// 値リストテーブル（許可所属・許可ユーザー）
+function addListRow(id, v) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><input type="text" class="form-control form-control-sm l-val"></td>' +
+        '<td><button type="button" class="btn btn-sm btn-outline-danger" data-act="del">削除</button></td>';
+    tr.querySelector('.l-val').value = v || '';
+    document.querySelector('.list-def-table[data-target="' + id + '"] tbody').appendChild(tr);
+}
+function initListTable(id) {
+    const table = document.querySelector('.list-def-table[data-target="' + id + '"]');
+    let list = [];
+    try { list = JSON.parse(document.getElementById(id).value || '[]') || []; } catch (e) {}
+    list.forEach(v => addListRow(id, v));
+    table.addEventListener('click', function(e) {
+        if (e.target.dataset.act === 'del') e.target.closest('tr').remove();
+    });
+}
+function syncListTable(id) {
+    const list = [];
+    document.querySelectorAll('.list-def-table[data-target="' + id + '"] .l-val').forEach(i => {
+        const v = i.value.trim();
+        if (v && !list.includes(v)) list.push(v);
+    });
+    document.getElementById(id).value = JSON.stringify(list);
+}
+
 // CodeMirror初期化
 const jsonEditors = {};
 const sqlEditors = {};
 
 document.addEventListener('DOMContentLoaded', function() {
     // JSON項目用CodeMirror（search_itemsはカンマ区切りテキストなので除外）
-    ['result_columns', 'detail_columns'].forEach(id => {
-        const textarea = document.getElementById(id);
-        if (textarea) {
-            jsonEditors[id] = CodeMirror.fromTextArea(textarea, {
-                mode: {name: "javascript", json: true},
-                lineNumbers: true,
-                lineWrapping: true,
-                indentUnit: 2,
-                tabSize: 2
-            });
-        }
-    });
+    ['result_columns', 'detail_columns'].forEach(initColTable);
+    ['allowed_shozoku', 'allowed_users'].forEach(initListTable);
 
     // SQL項目用CodeMirror
     ['search_sql', 'detail_sql'].forEach(id => {
@@ -308,6 +407,8 @@ document.addEventListener('DOMContentLoaded', function() {
         Object.keys(jsonEditors).forEach(id => {
             jsonEditors[id].save();
         });
+        ['result_columns', 'detail_columns'].forEach(syncColTable);
+        ['allowed_shozoku', 'allowed_users'].forEach(syncListTable);
         Object.keys(sqlEditors).forEach(id => {
             sqlEditors[id].save();
         });

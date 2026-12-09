@@ -97,11 +97,19 @@
                 </div>
                 <div class="card-body">
                     <div class="mb-3" id="static_options_group">
-                        <label for="static_options" class="form-label">固定選択肢（JSON配列）</label>
-                        <textarea class="form-control" id="static_options" name="static_options" rows="8">{{ field.static_options_json if field else '[]' }}</textarea>
-                        <small class="form-text text-muted">
-                            例: [{"value":"01","label":"選択肢1"}, {"value":"02","label":"選択肢2"}]
-                        </small>
+                        <label class="form-label">固定選択肢</label>
+                        <textarea id="static_options" name="static_options" hidden>{{ field.static_options_json if field else '[]' }}</textarea>
+                        <table class="table table-sm table-bordered align-middle mb-2">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:40%">Value（値）</th>
+                                    <th>Label（表示名）</th>
+                                    <th style="width:140px"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="options_tbody"></tbody>
+                        </table>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="addOptionRow()">＋ 行を追加</button>
                     </div>
 
                     <div class="mb-3" id="dynamic_sql_group">
@@ -227,8 +235,53 @@ function handleTypeChange() {
     }
 }
 
+function addOptionRow(value, label) {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+        '<td><input type="text" class="form-control form-control-sm opt-value"></td>' +
+        '<td><input type="text" class="form-control form-control-sm opt-label"></td>' +
+        '<td class="text-nowrap">' +
+        '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-act="up">↑</button>' +
+        '<button type="button" class="btn btn-sm btn-outline-secondary me-1" data-act="down">↓</button>' +
+        '<button type="button" class="btn btn-sm btn-outline-danger" data-act="del">削除</button>' +
+        '</td>';
+    tr.querySelector('.opt-value').value = value || '';
+    tr.querySelector('.opt-label').value = label || '';
+    document.getElementById('options_tbody').appendChild(tr);
+}
+
+function collectOptions() {
+    const rows = document.querySelectorAll('#options_tbody tr');
+    const list = [];
+    rows.forEach(function(tr) {
+        const v = tr.querySelector('.opt-value').value.trim();
+        const l = tr.querySelector('.opt-label').value.trim();
+        if (v === '' && l === '') return;
+        list.push({value: v, label: l || v});
+    });
+    return list;
+}
+
 // 初期表示時に実行
 document.addEventListener('DOMContentLoaded', function() {
+    let initial = [];
+    try { initial = JSON.parse(document.getElementById('static_options').value || '[]'); } catch (e) {}
+    initial.forEach(function(o) { addOptionRow(o.value, o.label); });
+    if (initial.length === 0) addOptionRow();
+
+    document.getElementById('options_tbody').addEventListener('click', function(e) {
+        const act = e.target.dataset.act;
+        if (!act) return;
+        const tr = e.target.closest('tr');
+        if (act === 'del') tr.remove();
+        else if (act === 'up' && tr.previousElementSibling) tr.parentNode.insertBefore(tr, tr.previousElementSibling);
+        else if (act === 'down' && tr.nextElementSibling) tr.parentNode.insertBefore(tr.nextElementSibling, tr);
+    });
+
+    document.querySelector('form').addEventListener('submit', function() {
+        document.getElementById('static_options').value = JSON.stringify(collectOptions());
+    });
+
     handleTypeChange();
 });
 </script>
