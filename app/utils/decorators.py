@@ -11,7 +11,6 @@ def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not UserService.is_logged_in():
-            flash("ログインが必要です", "warning")
             return redirect(url_for("auth.login"))
         return f(*args, **kwargs)
 
@@ -24,7 +23,6 @@ def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not UserService.is_logged_in():
-            flash("ログインが必要です", "warning")
             return redirect(url_for("auth.login"))
 
         user_info = UserService.get_current_user()
@@ -43,7 +41,6 @@ def report_access_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not UserService.is_logged_in():
-            flash("ログインが必要です", "warning")
             return redirect(url_for("auth.login"))
 
         # report_id をルートパラメータから取得

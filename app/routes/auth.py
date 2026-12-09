@@ -73,7 +73,6 @@ def select_shozoku():
 def switch_shozoku():
     """所属切り替え"""
     if not UserService.is_logged_in():
-        flash("ログインが必要です", "warning")
         return redirect(url_for("auth.login"))
 
     user_cd = session.get("user_cd")
