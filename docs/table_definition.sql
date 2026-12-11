@@ -3,10 +3,10 @@
 -- ============================================================================
 
 -- ============================================================================
--- M_REPORT: レポート定義マスタ
+-- REPORT_DEFINITION: レポート定義マスタ
 -- 各種照会機能の定義を管理するテーブル
 -- ============================================================================
-CREATE TABLE nam_task.M_REPORT (
+CREATE TABLE GENREPORT.REPORT_DEFINITION (
     -- 基本情報
     REPORT_ID           VARCHAR2(50)    PRIMARY KEY,        -- レポートID (一意識別子)
     REPORT_NAME         VARCHAR2(200)   NOT NULL,           -- レポート名称
@@ -52,27 +52,28 @@ CREATE TABLE nam_task.M_REPORT (
     CONSTRAINT CHK_IS_DEVELOPMENT CHECK (IS_DEVELOPMENT IN ('0', '1'))
 );
 
-COMMENT ON TABLE nam_task.M_REPORT IS 'レポート定義マスタ';
-COMMENT ON COLUMN nam_task.M_REPORT.REPORT_ID IS 'レポートID (一意識別子)';
-COMMENT ON COLUMN nam_task.M_REPORT.REPORT_NAME IS 'レポート名称';
-COMMENT ON COLUMN nam_task.M_REPORT.SEARCH_ITEMS IS '検索フィールドID一覧 (カンマ区切り。例: user_shozoku,date_from,date_to。M_REPORT_SEARCH_FIELD.FIELD_ID を参照)';
-COMMENT ON COLUMN nam_task.M_REPORT.RESULT_COLUMNS IS '検索結果表示列定義 (JSON形式: [{name, label, width, align}])。NULLの場合はSQL実行結果のカラム名をそのまま使用';
-COMMENT ON COLUMN nam_task.M_REPORT.HAS_DETAIL IS '詳細画面有無 (0:なし, 1:あり)';
-COMMENT ON COLUMN nam_task.M_REPORT.DETAIL_KEY_COLUMNS IS '詳細取得時のキー項目 (カンマ区切り)';
-COMMENT ON COLUMN nam_task.M_REPORT.DETAIL_COLUMNS IS '詳細画面表示列定義 (JSON形式: [{name, label, width, align}])。NULLの場合はSQL実行結果のカラム名をそのまま使用';
+COMMENT ON TABLE GENREPORT.REPORT_DEFINITION IS 'レポート定義マスタ';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.REPORT_ID IS 'レポートID (一意識別子)';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.REPORT_NAME IS 'レポート名称';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.SEARCH_ITEMS IS '検索フィールドID一覧 (カンマ区切り。例: user_shozoku,date_from,date_to。SEARCH_FIELD_DEFINITION.FIELD_ID を参照)';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.RESULT_COLUMNS IS '検索結果表示列定義 (JSON形式: [{name, label, width, align}])。NULLの場合はSQL実行結果のカラム名をそのまま使用';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.HAS_DETAIL IS '詳細画面有無 (0:なし, 1:あり)';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.DETAIL_KEY_COLUMNS IS '詳細取得時のキー項目 (カンマ区切り)';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.DETAIL_COLUMNS IS '詳細画面表示列定義 (JSON形式: [{name, label, width, align}])。NULLの場合はSQL実行結果のカラム名をそのまま使用';
 -- 既存環境への追加 (申請書機能):
--- ALTER TABLE nam_task.M_REPORT ADD (EXCEL_FORM_COLUMNS VARCHAR2(500));
-COMMENT ON COLUMN nam_task.M_REPORT.EXCEL_FORM_COLUMNS IS '申請書の変更検知対象列 (カンマ区切り。例: amount,note)。NULLなら申請書ボタン非表示';
-COMMENT ON COLUMN nam_task.M_REPORT.ACCESS_CONTROL IS 'アクセス制御タイプ (ALL:全員, SHOZOKU:所属, USER:ユーザー)';
-COMMENT ON COLUMN nam_task.M_REPORT.ALLOWED_SHOZOKU IS '許可所属リスト (JSON配列: ["2310000", "2320000"])';
-COMMENT ON COLUMN nam_task.M_REPORT.ALLOWED_USERS IS '許可ユーザーリスト (JSON配列: ["user001", "user002"])';
-COMMENT ON COLUMN nam_task.M_REPORT.IS_DEVELOPMENT IS '開発中フラグ (0:本番公開, 1:開発中) - 開発中は管理者のみメニュー表示';
+-- ALTER TABLE GENREPORT.REPORT_DEFINITION ADD (EXCEL_FORM_COLUMNS VARCHAR2(500));
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.EXCEL_FORM_COLUMNS IS '申請書の変更検知対象列 (カンマ区切り。例: amount,note)。NULLなら申請書ボタン非表示';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.ACCESS_CONTROL IS 'アクセス制御タイプ (ALL:全員, SHOZOKU:所属, USER:ユーザー)';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.ALLOWED_SHOZOKU IS '許可所属リスト (JSON配列: ["2310000", "2320000"])';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.ALLOWED_USERS IS '許可ユーザーリスト (JSON配列: ["user001", "user002"])';
+COMMENT ON COLUMN GENREPORT.REPORT_DEFINITION.IS_DEVELOPMENT IS '開発中フラグ (0:本番公開, 1:開発中) - 開発中は管理者のみメニュー表示';
 
 -- ============================================================================
--- M_ADMIN_USER: 管理者マスタ (既存テーブルを使用)
+-- ADMIN_USERS: 管理者マスタ (既存テーブルを使用)
 -- ============================================================================
 -- このテーブルは既に存在しているため、CREATE文は不要
 -- 管理画面へのアクセス権限チェックに使用
 -- 想定構造:
 --   USER_ID VARCHAR2(50) - ユーザーID
+--   USER_NAME VARCHAR2(100) - ユーザー名
 --   (その他のカラムは既存定義に従う)

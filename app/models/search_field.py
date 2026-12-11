@@ -18,7 +18,7 @@ class SearchField:
         """
         sql = """
             SELECT *
-            FROM M_REPORT_SEARCH_FIELD
+            FROM GENREPORT.SEARCH_FIELD_DEFINITION
             WHERE 1=1
         """
 
@@ -43,7 +43,7 @@ class SearchField:
         """
         sql = """
             SELECT *
-            FROM M_REPORT_SEARCH_FIELD
+            FROM GENREPORT.SEARCH_FIELD_DEFINITION
             WHERE FIELD_ID = :field_id
         """
 
@@ -70,7 +70,7 @@ class SearchField:
         placeholders = ",".join([f":field_id_{i}" for i in range(len(field_ids))])
         sql = f"""
             SELECT *
-            FROM M_REPORT_SEARCH_FIELD
+            FROM GENREPORT.SEARCH_FIELD_DEFINITION
             WHERE FIELD_ID IN ({placeholders})
             AND IS_ACTIVE = 'Y'
         """
@@ -167,7 +167,7 @@ class SearchField:
             int: 作成した行数
         """
         sql = """
-            INSERT INTO M_REPORT_SEARCH_FIELD (
+            INSERT INTO GENREPORT.SEARCH_FIELD_DEFINITION (
                 FIELD_ID, FIELD_LABEL, FIELD_TYPE, FIELD_ORDER,
                 PLACEHOLDER, REQUIRED, DEFAULT_VALUE,
                 STATIC_OPTIONS, DYNAMIC_SQL,
@@ -202,7 +202,7 @@ class SearchField:
             int: 更新した行数
         """
         sql = """
-            UPDATE M_REPORT_SEARCH_FIELD
+            UPDATE GENREPORT.SEARCH_FIELD_DEFINITION
             SET
                 FIELD_LABEL = :field_label,
                 FIELD_TYPE = :field_type,
@@ -240,7 +240,7 @@ class SearchField:
             int: 削除した行数
         """
         sql = """
-            UPDATE M_REPORT_SEARCH_FIELD
+            UPDATE GENREPORT.SEARCH_FIELD_DEFINITION
             SET IS_ACTIVE = 'N', UPDATED_AT = SYSDATE
             WHERE FIELD_ID = :field_id
         """

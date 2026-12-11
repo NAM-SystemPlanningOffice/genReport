@@ -2,7 +2,7 @@
 
 ## 1. 概要
 
-M_REPORTテーブルのSEARCH_ITEMS (JSON) に基づいて、検索画面のフォームを動的に生成します。
+REPORT_DEFINITIONテーブルのSEARCH_ITEMS (JSON) に基づいて、検索画面のフォームを動的に生成します。
 
 ## 2. 検索項目タイプと入力コントロール
 
@@ -464,5 +464,5 @@ python-dotenv>=1.0.0
 - **date型** → Flatpickr でカレンダー選択UI
 - **select型** → Bootstrap の form-select
 - **text型** → 通常のテキストボックス
-- 全て M_REPORT の JSON定義から自動生成
+- 全て REPORT_DEFINITION の JSON定義から自動生成
 - 管理者は CodeMirror でJSON編集

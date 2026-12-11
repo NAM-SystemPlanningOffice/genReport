@@ -7,7 +7,7 @@
 
 ## 2. Excel出力の制御
 
-### 2.1 M_REPORTの設定項目
+### 2.1 REPORT_DEFINITIONの設定項目
 
 | 項目 | 型 | 必須 | デフォルト | 説明 |
 |------|------|------|----------|------|
@@ -82,7 +82,7 @@ class ExcelService:
         レポートデータをExcelファイルとして出力
         
         Args:
-            report_def: M_REPORTのレコード（辞書形式）
+            report_def: REPORT_DEFINITIONのレコード（辞書形式）
             columns: カラム定義のリスト [{"name": "user_id", "label": "ユーザーID"}, ...]
             data: データのリスト [{"user_id": "U001", "user_name": "山田"}, ...]
         
@@ -258,7 +258,7 @@ def export_report(report_id):
 
 将来的にテンプレート機能が必要になった場合:
 
-1. M_REPORTに `EXCEL_TEMPLATE_PATH` カラムを追加
+1. REPORT_DEFINITIONに `EXCEL_TEMPLATE_PATH` カラムを追加
 2. `ExcelService.export_with_template()` メソッドを追加
 3. openpyxlで既存ファイルを読み込み、特定セルに値を埋め込む
 

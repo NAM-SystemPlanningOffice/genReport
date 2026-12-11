@@ -5,6 +5,7 @@ from app.services.user_service import UserService
 from app.services.report_service import ReportService
 from app.models.report import Report
 from app.models.search_field import SearchField
+from app.models.audit_log import AuditLog
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -57,6 +58,10 @@ def create_report():
 
         # 作成
         Report.create_report(report_data)
+        AuditLog.write(
+            user_info, "CREATE", "REPORT_DEFINITION", report_data["report_id"],
+            AuditLog.build_diff({}, Report._prepare_params(report_data)),
+        )
 
         flash("レポート定義を作成しました", "success")
         return redirect(url_for("admin.reports"))
@@ -122,7 +127,12 @@ def update_report(report_id):
         report_data["updated_by"] = user_info["user_cd"]
 
         # 更新
+        before = Report.get_report_by_id(report_id)
         Report.update_report(report_id, report_data)
+        _audit_update(
+            user_info, "REPORT_DEFINITION", report_id, before,
+            Report._prepare_params(report_data), Report._prepare_params,
+        )
 
         flash("レポート定義を更新しました", "success")
         return redirect(url_for("admin.reports"))
@@ -140,8 +150,14 @@ def update_report(report_id):
 @admin_required
 def delete_report(report_id):
     """レポート定義削除（論理削除）"""
+    user_info = UserService.get_current_user()
     try:
+        before = Report.get_report_by_id(report_id)
         Report.delete_report(report_id)
+        AuditLog.write(
+            user_info, "DELETE", "REPORT_DEFINITION", report_id,
+            {"logical_delete": True, "name": (before or {}).get("report_name")},
+        )
         flash("レポート定義を削除しました", "success")
     except Exception as e:
         flash(f"削除エラー: {str(e)}", "danger")
@@ -194,6 +210,10 @@ def create_field():
 
         # 作成
         SearchField.create_field(field_data)
+        AuditLog.write(
+            user_info, "CREATE", "SEARCH_FIELD_DEFINITION", field_data["field_id"],
+            AuditLog.build_diff({}, SearchField._prepare_params(field_data)),
+        )
 
         flash("検索フィールド定義を作成しました", "success")
         return redirect(url_for("admin.fields"))
@@ -239,7 +259,12 @@ def update_field(field_id):
         field_data["updated_by"] = user_info["user_cd"]
 
         # 更新
+        before = SearchField.get_field_by_id(field_id)
         SearchField.update_field(field_id, field_data)
+        _audit_update(
+            user_info, "SEARCH_FIELD_DEFINITION", field_id, before,
+            SearchField._prepare_params(field_data), SearchField._prepare_params,
+        )
 
         flash("検索フィールド定義を更新しました", "success")
         return redirect(url_for("admin.fields"))
@@ -255,13 +280,26 @@ def update_field(field_id):
 @admin_required
 def delete_field(field_id):
     """検索フィールド定義削除（論理削除）"""
+    user_info = UserService.get_current_user()
     try:
+        before = SearchField.get_field_by_id(field_id)
         SearchField.delete_field(field_id)
+        AuditLog.write(
+            user_info, "DELETE", "SEARCH_FIELD_DEFINITION", field_id,
+            {"logical_delete": True, "name": (before or {}).get("field_label")},
+        )
         flash("検索フィールド定義を削除しました", "success")
     except Exception as e:
         flash(f"削除エラー: {str(e)}", "danger")
 
     return redirect(url_for("admin.fields"))
+
+
+def _audit_update(user_info, table_name, record_id, before, after_params, prepare):
+    """更新の監査ログを出力（変更があった項目のみ前後値を記録）"""
+    before_params = prepare(before) if before else {}
+    diff = AuditLog.build_diff(before_params, after_params)
+    AuditLog.write(user_info, "UPDATE", table_name, record_id, diff)
 
 
 def _get_field_data_from_form():

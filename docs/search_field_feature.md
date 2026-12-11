@@ -6,7 +6,7 @@
 
 ## 主な変更点
 
-### 1. 新規テーブル: M_REPORT_SEARCH_FIELD
+### 1. 新規テーブル: SEARCH_FIELD_DEFINITION
 
 検索フィールドの定義を一元管理するマスタテーブルです。
 
@@ -22,7 +22,7 @@
 - `:shozoku_name` - 選択された所属名
 - `:department_main` - 本務/兼務フラグ
 
-### 2. M_REPORT テーブルの SEARCH_ITEMS の用途変更
+### 2. REPORT_DEFINITION テーブルの SEARCH_ITEMS の用途変更
 
 **従来:**
 ```json
@@ -120,10 +120,10 @@ sqlplus user/pass@db @docs/alter_m_report_search_items.sql
 
 ### 本番環境（既存データがある場合）
 
-既存のM_REPORTレコードがある場合は、以下の手順でマイグレーションしてください：
+既存のREPORT_DEFINITIONレコードがある場合は、以下の手順でマイグレーションしてください：
 
 1. 既存のSEARCH_ITEMS（JSON）から共通フィールドを抽出
-2. M_REPORT_SEARCH_FIELDにフィールド定義を登録
+2. SEARCH_FIELD_DEFINITIONにフィールド定義を登録
 3. 各レポートのSEARCH_ITEMSを新形式（カンマ区切り）に変換
 
 ## サンプルデータ
@@ -142,13 +142,13 @@ sqlplus user/pass@db @docs/alter_m_report_search_items.sql
 
 ### 動的プルダウンが表示されない
 
-1. `M_REPORT_SEARCH_FIELD.DYNAMIC_SQL` のSQLが正しいか確認
+1. `SEARCH_FIELD_DEFINITION.DYNAMIC_SQL` のSQLが正しいか確認
 2. バインド変数が正しく指定されているか確認
 3. ユーザーコンテキストが正しく渡されているか確認
 
 ### フィールドが表示されない
 
-1. `M_REPORT.SEARCH_ITEMS` のフィールドIDが正しいか確認
+1. `REPORT_DEFINITION.SEARCH_ITEMS` のフィールドIDが正しいか確認
 2. フィールドの `IS_ACTIVE` が '1' になっているか確認
 3. フィールドIDのスペルミスがないか確認
 

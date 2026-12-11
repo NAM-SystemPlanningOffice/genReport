@@ -71,7 +71,7 @@ cp .env.example .env
 FLASK_ENV=development
 SECRET_KEY=your-secret-key
 
-ORACLE_COMDB='{"dsn":"com-dbdv.namc.local:1521/COMDB","user":"NAM_TASK","password":"your-password"}'
+ORACLE_COMDB='{"dsn":"com-dbdv.namc.local:1521/COMDB","user":"GENREPORT","password":"your-password"}'
 
 # ローカル検証用ログインID（App Service上では不要）
 DEV_USER_ID=your-user-cd

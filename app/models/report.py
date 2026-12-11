@@ -21,7 +21,7 @@ class Report:
             # 管理者は開発中も含めて全て取得
             sql = """
                 SELECT *
-                FROM M_REPORT
+                FROM GENREPORT.REPORT_DEFINITION
                 WHERE IS_ACTIVE = 'Y'
                 ORDER BY CATEGORY, DISPLAY_ORDER, REPORT_ID
             """
@@ -29,7 +29,7 @@ class Report:
             # 一般ユーザーは開発中を除外
             sql = """
                 SELECT *
-                FROM M_REPORT
+                FROM GENREPORT.REPORT_DEFINITION
                 WHERE IS_ACTIVE = 'Y'
                 AND IS_DEVELOPMENT = 'N'
                 ORDER BY CATEGORY, DISPLAY_ORDER, REPORT_ID
@@ -51,7 +51,7 @@ class Report:
         """
         sql = """
             SELECT *
-            FROM M_REPORT
+            FROM GENREPORT.REPORT_DEFINITION
             WHERE REPORT_ID = :report_id
         """
 
@@ -164,7 +164,7 @@ class Report:
             int: 作成した行数
         """
         sql = """
-            INSERT INTO M_REPORT (
+            INSERT INTO GENREPORT.REPORT_DEFINITION (
                 REPORT_ID, REPORT_NAME, REPORT_DESCRIPTION, CATEGORY,
                 SEARCH_DESCRIPTION, SEARCH_ITEMS, SEARCH_SQL, RESULT_COLUMNS,
                 HAS_DETAIL, DETAIL_KEY_COLUMNS, DETAIL_SQL, DETAIL_COLUMNS,
@@ -199,7 +199,7 @@ class Report:
             int: 更新した行数
         """
         sql = """
-            UPDATE M_REPORT
+            UPDATE GENREPORT.REPORT_DEFINITION
             SET
                 REPORT_NAME = :report_name,
                 REPORT_DESCRIPTION = :report_description,
@@ -243,7 +243,7 @@ class Report:
             int: 削除した行数
         """
         sql = """
-            UPDATE M_REPORT
+            UPDATE GENREPORT.REPORT_DEFINITION
             SET IS_ACTIVE = 'N', UPDATED_AT = SYSDATE
             WHERE REPORT_ID = :report_id
         """

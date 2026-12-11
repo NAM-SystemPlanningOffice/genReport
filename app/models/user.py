@@ -86,7 +86,7 @@ class User:
         """
         sql = """
             SELECT COUNT(*) AS cnt
-            FROM nam_task.M_ADMIN_USER
+            FROM GENREPORT.ADMIN_USERS
             WHERE user_id = :user_id
             AND IS_ACTIVE = 'Y'
         """

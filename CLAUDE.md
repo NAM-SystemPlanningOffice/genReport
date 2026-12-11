@@ -12,7 +12,7 @@
       - 所属、ユーザーによりメニューへの表示を制限できるようにする（デフォルトはログインユーザー全員に表示）
     B.管理画面
       - 検索に利用する項目、検索SQL、ステップ２の検索キーとする項目、検索SQL、利用制限等を入力管理する
-      - この項目はOracleのnam_task.M_report に管理して下さい。
+      - この項目はOracleのGENREPORT.REPORT_DEFINITION に管理して下さい。
 
     C. ユーザー情報
       - Oracle DB (COMDB のnam_user_admin.e_imdb2_users)でユーザーに対する所属の取得が可能

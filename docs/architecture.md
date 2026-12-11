@@ -82,7 +82,7 @@ genReport/
     ↓ ※管理者の場合は IS_DEVELOPMENT='1' も表示
     ↓
 [2. 検索画面表示] (GET /report/<report_id>)
-    ↓ M_REPORT から検索項目定義を取得
+    ↓ REPORT_DEFINITION から検索項目定義を取得
     ↓ 動的にフォーム生成
     ↓
 [3. 検索実行] (POST /report/<report_id>/search)
@@ -114,10 +114,10 @@ genReport/
 ### 2.3 管理画面の流れ
 
 ```
-[管理者] ※ M_ADMIN_USER に登録されているユーザーのみアクセス可
+[管理者] ※ ADMIN_USERS に登録されているユーザーのみアクセス可
     ↓
 [1. レポート定義一覧] (GET /admin/reports)
-    ↓ M_REPORT から全件取得 (IS_DEVELOPMENT='1' も表示)
+    ↓ REPORT_DEFINITION から全件取得 (IS_DEVELOPMENT='1' も表示)
     ↓
 [2. 新規作成/編集] (GET /admin/reports/new or /admin/reports/<report_id>/edit)
     ↓ フォーム表示 (JSON編集用エディタ付き)
@@ -125,7 +125,7 @@ genReport/
     ↓
 [3. 保存] (POST /admin/reports)
     ↓ バリデーション (SQLチェック含む)
-    ↓ M_REPORT に INSERT/UPDATE
+    ↓ REPORT_DEFINITION に INSERT/UPDATE
     ↓
 [4. SQL動作確認] (POST /admin/reports/test-sql)
     ↓ テスト実行 (トランザクションなし)
@@ -153,8 +153,8 @@ class UserService:
         # 法務部本務のみ、または他部署の本務・兼務
     
     def is_admin_user(user_id):
-        """管理者かどうか判定 (M_ADMIN_USERを参照)"""
-        # M_ADMIN_USER テーブルに存在するか確認
+        """管理者かどうか判定 (ADMIN_USERSを参照)"""
+        # ADMIN_USERS テーブルに存在するか確認
 ```
 
 ### 3.2 アクセス制御 (access_control.py)
@@ -180,7 +180,7 @@ class AccessControl:
 ```python
 class ReportService:
     def get_report_definition(report_id):
-        """M_REPORT からレポート定義を取得"""
+        """REPORT_DEFINITION からレポート定義を取得"""
         
     def execute_search(report_id, search_params, user_context):
         """検索SQLを実行"""
@@ -312,7 +312,7 @@ WHERE created_by = :current_user_id
 - 認証: Azure AD (genWF と同じ仕組み)
 - レポートごとのアクセス権チェック (ACCESS_CONTROL, ALLOWED_SHOZOKU, ALLOWED_USERS)
 - 開発中フラグによる表示制御 (IS_DEVELOPMENT='1' は管理者のみ表示)
-- 管理画面は M_ADMIN_USER に登録されたユーザーのみアクセス可
+- 管理画面は ADMIN_USERS に登録されたユーザーのみアクセス可
 - 法務部は他の所属と同列に扱う (ALLOWED_SHOZOKUで制御)
 
 ### 5.3 その他
