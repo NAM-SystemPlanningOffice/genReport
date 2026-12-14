@@ -74,6 +74,26 @@ class User:
         return Database.execute_one(sql, params)
 
     @staticmethod
+    def get_admin_user_info(user_cd):
+        """
+        ADMIN_USERS に有効登録されたユーザーの情報を取得
+        (e_imdb2_users に存在しない管理者のログイン用)
+
+        Returns:
+            dict | None: {"user_cd", "user_name"}。管理者でなければNone
+        """
+        sql = """
+            SELECT user_id, user_name
+            FROM GENREPORT.ADMIN_USERS
+            WHERE user_id = :user_id
+            AND IS_ACTIVE = 'Y'
+        """
+        row = Database.execute_one(sql, {"user_id": user_cd})
+        if not row:
+            return None
+        return {"user_cd": row["user_id"], "user_name": row.get("user_name") or row["user_id"]}
+
+    @staticmethod
     def is_admin_user(user_cd):
         """
         管理者かどうか判定

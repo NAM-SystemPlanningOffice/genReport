@@ -75,6 +75,31 @@ class UserService:
         return user_info
 
     @staticmethod
+    def set_admin_only_user(user_cd):
+        """
+        e_imdb2_users に存在しない管理者(ADMIN_USERS登録)のユーザー情報をセッションに保存
+        所属情報は持たない。
+
+        Returns:
+            dict | None: 保存したユーザー情報。管理者でなければNone
+        """
+        admin = User.get_admin_user_info(user_cd)
+        if not admin:
+            return None
+
+        user_info = {
+            "user_cd": admin["user_cd"],
+            "user_name": admin["user_name"],
+            "shozoku": None,
+            "shozoku_name": "所属なし",
+            "department_main": None,
+            "is_admin": True,
+        }
+        session["user_info"] = user_info
+        session["user_cd"] = user_cd
+        return user_info
+
+    @staticmethod
     def get_shozoku_list(user_cd):
         """
         ユーザーの選択可能な所属一覧を取得

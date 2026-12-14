@@ -16,6 +16,9 @@ def login():
     shozoku_list = UserService.get_shozoku_list(user_cd)
 
     if not shozoku_list:
+        # 所属情報が無くても、ADMIN_USERS登録の管理者はログイン可
+        if UserService.set_admin_only_user(user_cd):
+            return redirect(url_for("main.index"))
         abort(403, f"ユーザーが登録されていません: {user_cd}")
 
     # 所属が1つの場合は自動選択
